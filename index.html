@@ -266,7 +266,7 @@
     <nav id="nav"></nav>
     <label id="upload" style="display:none;">Load gzipped JSON file: <input type="file" id="file"
         accept=".gz,application/gzip,application/x-gzip" style="width:auto;margin:0"></label>
-    <a id="download" href="export.json" download="export.json" target="_blank">
+    <a id="download">
       <input type="button" id="download" value="Download JSON file" style="width:auto;margin:0">
     </a>
   </header>
@@ -275,10 +275,31 @@
   </main>
 
   <script>
-    if (location.host !== "zulushaka879-tech.github.io") {
-      document.getElementById("upload").style.display = "initial";
-      document.getElementById("download").style.display = "none";
+    let loadedData;
+    function onLoad() {
+      if (loadedData) {
+        document.getElementById("upload").style.display = "none";
+        document.getElementById("download").style.display = "initial";
+      } else if (location.host !== "zulushaka879-tech.github.io") {
+        document.getElementById("upload").style.display = "initial";
+        document.getElementById("download").style.display = "none";
+      }
     }
+    onLoad();
+
+    // Download the in-memory data rather than fetching export.json.
+    document.getElementById("download").addEventListener("click", e => {
+      e.preventDefault();
+      if (!loadedData) return;
+      const url = URL.createObjectURL(new Blob([JSON.stringify(loadedData)], { type: "application/json" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "export.json";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
 
     // ---------- Config ----------
     const DATA_URL = 'export.json.gz';  // path to your exported Export JSON
@@ -303,6 +324,8 @@
     const result = v => v ? '<span class="w">Win</span>' : '<span class="l">Loss</span>';
 
     function load(data) {
+      loadedData = data;
+      onLoad();
       clubs = list(data.clubs); players = list(data.players);
       clubById = Object.fromEntries(clubs.map(c => [c.id, c]));
       playerById = Object.fromEntries(players.map(p => [p.id, p]));
