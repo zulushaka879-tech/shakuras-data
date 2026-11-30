@@ -287,6 +287,33 @@
     }
     onLoad();
 
+    let initialLoad = true;
+    navigation.addEventListener("navigate", (event) => {
+      // Ignore external or download navigations
+      if (!event.canIntercept) return;
+      if (initialLoad) {
+        initialLoad = false;
+        return;
+      }
+      if (event.navigationType === "replace") {
+        return;
+      }
+
+
+      const url = new URL(event.destination.url);
+      if (url.searchParams.size === 0) {
+        return;
+      }
+      const oldURL = new URL(window.location.href);
+      if (url.hash.split("/")[1] === oldURL.hash.split("/")[1]) {
+        return;
+      }
+      setTimeout(() => {
+        url.search = "";
+        window.history.replaceState({}, '', url);
+      }, 0);
+    });
+
     // Download the in-memory data rather than fetching export.json.
     document.getElementById("download").addEventListener("click", e => {
       e.preventDefault();
@@ -377,6 +404,7 @@
 
     // ---------- Generic split layout with searchable list ----------
     function splitView({ items, sel, rowHtml, searchText, filters = '', filterFn = () => true, detail }) {
+      const scrollTop = $('#rows')?.scrollTop;
       $('#app').innerHTML = `<div class="split"><aside>
     <input id="q" type="search" placeholder="Search…">${filters}<div id="rows"></div></aside>
     <section id="detail"></section></div>`;
@@ -384,10 +412,28 @@
         const q = $('#q').value.toLowerCase();
         $('#rows').innerHTML = items.filter(i => searchText(i).toLowerCase().includes(q) && filterFn(i))
           .map(i => rowHtml(i, i.id === sel)).join('') || '<div class="msg">No matches</div>';
+        if (scrollTop) {
+          $('#rows').scrollTop = scrollTop;
+        }
       };
       $('#q').oninput = draw;
       document.querySelectorAll('aside select').forEach(s => s.onchange = draw);
       draw();
+      $("#q").addEventListener("change", (evt) => {
+        const url = new URL(window.location.href);
+        if (evt.target.value) {
+          url.searchParams.set("q", evt.target.value);
+        } else {
+          url.searchParams.delete("q");
+        }
+        window.history.replaceState({}, '', url);
+      });
+      const url = new URL(window.location.href);
+      if (url.searchParams.get("q")) {
+        $("#q").value = url.searchParams.get("q");
+        const event = new Event('input', { bubbles: true });
+        $("#q").dispatchEvent(event);
+      }
       const cur = items.find(i => i.id === sel);
       $('#detail').innerHTML = cur ? detail(cur) : '<div class="msg">Select an item from the list.</div>';
       const seasonSel = $('#season');
@@ -396,16 +442,48 @@
     const seasonPicker = (seasons, extra = () => '') => seasons.length
       ? `<label>Season <select id="season">${seasons.map((s, i) => `<option value="${i}" ${i === seasons.length - 1 ? 'selected' : ''}>Season ${esc(s.id)}${extra(s)}</option>`).join('')}</select></label>` : '';
 
+    function pinSelectInURL(selector, paramName) {
+      $(selector).addEventListener("change", (evt) => {
+        const url = new URL(window.location.href);
+        if (evt.target.value) {
+          url.searchParams.set(paramName, evt.target.value);
+        } else {
+          url.searchParams.delete(paramName);
+        }
+        window.history.replaceState({}, '', url);
+      });
+      const url = new URL(window.location.href);
+      if (url.searchParams.get(paramName)) {
+        $(selector).value = url.searchParams.get(paramName);
+        const event = new Event('change', { bubbles: true });
+        $(selector).dispatchEvent(event);
+      }
+    }
     // ---------- Clubs ----------
     function clubsView(id) {
       splitView({
         items: clubs, sel: id,
         searchText: c => c.name + ' ' + c.id,
-        filters: `<select id="act"><option value="">All clubs</option><option value="1">Active</option><option value="0">Inactive</option></select>`,
-        filterFn: c => { const v = $('#act')?.value; return !v || (v === '1') === !!c.active; },
+        filters: `<select id="act">
+            <option value="">All clubs</option>
+            <option value="1">Active</option>
+            <option value="0">Inactive</option>
+          </select>
+          <select id="league">
+            <option value="">All leagues</option>
+            ${new Array(6).fill().map((_value, index) => `<option value="${leagueName(index + 1)}">${leagueName(index + 1)}</option>`)}
+          </select>`,
+        filterFn: c => {
+          const v = $('#act')?.value;
+          const league = $("#league")?.value;
+          return (!v || (v === '1') === !!c.active) && (!league || currentLeague(c) === league);
+        },
         rowHtml: (c, on) => `<a href="#/clubs/${encodeURIComponent(c.id)}" class="${on ? 'sel' : ''}"><span>${esc(c.name)}</span><small>${esc(currentLeague(c))} · ${c.active ? 'active' : 'inactive'}</small></a>`,
         detail: clubDetail
       });
+
+      pinSelectInURL("#act", "active");
+      pinSelectInURL("#league", "league");
     }
     function clubDetail(c) {
       const seasons = list(c.Seasons ?? c.seasons);
@@ -483,6 +561,9 @@
         rowHtml: (p, on) => `<a href="#/players/${encodeURIComponent(p.id)}" class="${on ? 'sel' : ''}"><span>${esc(p.name)}</span><small>${esc(p.race)}</small></a>`,
         detail: playerDetail
       });
+
+      pinSelectInURL("#fr", "race");
+      pinSelectInURL("#fc", "club");
     }
     function playerDetail(p) {
       const seasons = list(p.seasons);
