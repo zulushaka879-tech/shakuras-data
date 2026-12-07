@@ -1,6 +1,7 @@
 {
   "note": "Data is no longer being provided in this file.  Please use the web page to download the data as JSON or fetch it from export.json.gz and gunzip it",
   "updates": [
-    "WL matches no longer count towards aces.  All kills are now tracked for WL; 4-0 victories will count towards both sweeps and all kills.  The `race` and `opening` fields on games within player objects are deprecated - use `playerRace` and `playerOpening`, respectively."
+    "WL matches no longer count towards aces.  All kills are now tracked for WL; 4-0 victories will count towards both sweeps and all kills.  The `race` and `opening` fields on games within player objects are deprecated - use `playerRace` and `playerOpening`, respectively.",
+    "Match IDs are now added to all games."
   ]
 }
