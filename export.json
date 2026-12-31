@@ -1,6 +1,7 @@
 {
   "note": "Data is no longer being provided in this file.  Please use the web page to download the data as JSON or fetch it from export.json.gz and gunzip it",
   "updates": [
+    "2v2 matches are now included in the JSON data.  Additional optional fields for the teammate name and ID are added to each game in 2v2 matches and the race field is updated to reflect the race of both players.  Race for 2v2 matches is always canonicalized (e.g. always PZ and never ZP) and does not respect which player is listed as the teammate for the game.  ELO is not included for team games because that data is not currently present.",
     "WL matches no longer count towards aces.  All kills are now tracked for WL; 4-0 victories will count towards both sweeps and all kills.  The `race` and `opening` fields on games within player objects are deprecated - use `playerRace` and `playerOpening`, respectively.",
     "Match IDs are now added to all games.",
     "ELOs at the time of the game are now added to each game for clubs and players"
